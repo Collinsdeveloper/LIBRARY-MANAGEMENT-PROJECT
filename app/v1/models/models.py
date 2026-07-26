@@ -3,7 +3,7 @@ class User(db.Model):
     __tablename__ = 'users'
 
     user_id = db.Column(db.Integer, primary_key=True)
-    status = db.Column(db.String(80), unique=True, nullable=False)
+    status = db.Column(db.String(80), nullable=False)
     email = db.Column(db.VARCHAR(120), unique=True, nullable=False)
     password_hash = db.Column(db.String, nullable=False)
     role = db.Column(db.String(120), nullable=False)
