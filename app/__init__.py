@@ -2,12 +2,12 @@ from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 
-db= SQLAlchemy()
+db = SQLAlchemy()
 migrate = Migrate()
 
 
-from .v1.models.models import *
-from .v1 import version_1 as v1
+from .models.models import *
+from .controllers import version_1 as v1
 
 def create_app():
     """Create a Flask application instance."""
