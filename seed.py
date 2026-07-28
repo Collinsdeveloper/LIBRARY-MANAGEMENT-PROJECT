@@ -51,19 +51,62 @@ class Seed:
         user3 = User.query.filter_by(email='admin@library.com').first()
         user4 = User.query.filter_by(email='user4@library.com').first()
 
-        profile1 = UserProfile(user_id=user1.user_id, first_name='John', last_name='Doe', date_of_birth='1990-01-01', address='123 Main St', phone_number='1234567890')
-        profile2 = UserProfile(user_id=user2.user_id, first_name='Jane', last_name='Smith', date_of_birth='1992-02-02', address='456 Elm St', phone_number='0987654321')
-        profile3 = UserProfile(user_id=user3.user_id, first_name='Admin', last_name='User', date_of_birth='1985-03-03', address='789 Oak St', phone_number='5555555555')
-        profile4 = UserProfile(user_id=user4.user_id, first_name='Alice', last_name='Johnson', date_of_birth='1995-04-04', address='321 Pine St', phone_number='1112223333')
-        db.session.add(profile1)
-        db.session.add(profile2)
-        db.session.add(profile3)
-        db.session.add(profile4)
-        db.session.commit()
+        # User 1
+        if not UserProfile.query.filter_by(user_id=user1.user_id).first():
+            profile1 = UserProfile(
+                user_id=user1.user_id,
+                first_name='John',
+                last_name='Doe',
+                date_of_birth='1990-01-01',
+                address='123 Main St',
+                phone_number='1234567890'
+            )
+            db.session.add(profile1)
+        else:
+            print(f"Profile for {user1.email} already exists. Skipping.")
 
-    def delete_seed_data(self):
-        # Delete all users from the database
-        User.query.delete()
+        # User 2
+        if not UserProfile.query.filter_by(user_id=user2.user_id).first():
+            profile2 = UserProfile(
+                user_id=user2.user_id,
+                first_name='Jane',
+                last_name='Smith',
+                date_of_birth='1992-02-02',
+                address='456 Elm St',
+                phone_number='0987654321'
+            )
+            db.session.add(profile2)
+        else:
+            print(f"Profile for {user2.email} already exists. Skipping.")
+
+        # User 3
+        if not UserProfile.query.filter_by(user_id=user3.user_id).first():
+            profile3 = UserProfile(
+                user_id=user3.user_id,
+                first_name='Admin',
+                last_name='User',
+                date_of_birth='1985-03-03',
+                address='789 Oak St',
+                phone_number='5555555555'
+            )
+            db.session.add(profile3)
+        else:
+            print(f"Profile for {user3.email} already exists. Skipping.")
+
+        # User 4
+        if not UserProfile.query.filter_by(user_id=user4.user_id).first():
+            profile4 = UserProfile(
+                user_id=user4.user_id,
+                first_name='Alice',
+                last_name='Johnson',
+                date_of_birth='1995-04-04',
+                address='321 Pine St',
+                phone_number='1112223333'
+            )
+            db.session.add(profile4)
+        else:
+            print(f"Profile for {user4.email} already exists. Skipping.")
+
         db.session.commit()
 
 
