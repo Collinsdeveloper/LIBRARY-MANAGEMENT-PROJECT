@@ -109,9 +109,71 @@ class Seed:
 
         db.session.commit()
 
+    def seed_categories(self):
+        # Create sample categories
+        categories = [
+            {"name": "Fiction", "description": "Fictional books"},
+            {"name": "Non-Fiction", "description": "Non-fictional books"},
+            {"name": "Science", "description": "Scientific books"}
+        ]
+
+        for category_data in categories:
+            existing_category = Category.query.filter_by(name=category_data['name']).first()
+            if existing_category:
+                print(f"Category '{category_data['name']}' already exists. Skipping seeding.")
+                continue
+            category = Category(name=category_data['name'], description=category_data['description'])
+            db.session.add(category)
+        db.session.commit()
+
+    def seed_books(self):
+        # Create sample books
+        fiction_category = Category.query.filter_by(name='Fiction').first()
+        non_fiction_category = Category.query.filter_by(name='Non-Fiction').first()
+        science_category = Category.query.filter_by(name='Science').first()
+
+        books = [
+            {"title": "Game of Thrones", "author": "George R.R. Martin", "publication_year": 1996, "category_id": fiction_category.category_id},
+            {"title": "Assassin's Creed", "author": "James Mwangi", "publication_year": 1960, "category_id": fiction_category.category_id},
+            {"title": "A Brief History of Time", "author": "Stephen Hawking", "publication_year": 1988, "category_id": science_category.category_id},
+            {"title": "Gifted Hands", "author": "Ben Carson", "publication_year": 2011, "category_id": non_fiction_category.category_id}
+        ]
+
+        for book_data in books:
+            existing_book = Book.query.filter_by(title=book_data['title']).first()
+            if existing_book:
+                print(f"Book '{book_data['title']}' already exists. Skipping seeding.")
+                continue
+            book = Book(title=book_data['title'], author=book_data['author'], publication_year=book_data['publication_year'], category_id=book_data['category_id'])
+            db.session.add(book)
+        db.session.commit()
+
+    def seed_borrow_records(self):
+        # Create sample borrow records
+        borrower1 = User.query.filter_by(email='user1@library.com').first()
+        borrower2 = User.query.filter_by(email='user4@library.com').first()
+
+        borrow_records = [
+            {"user_id": borrower1.user_id, "book_id": 1, "borrow_date": "2026-01-01", "return_date": "2026-01-15"},
+            {"user_id": borrower2.user_id, "book_id": 3, "borrow_date": "2026-02-01", "return_date": "2026-02-15"}
+        ]
+
+        for record_data in borrow_records:
+            existing_record = BorrowRecord.query.filter_by(user_id=record_data['user_id'], book_id=record_data['book_id']).first()
+            if existing_record:
+                print(f"Borrow record for user {record_data['user_id']} and book {record_data['book_id']} already exists. Skipping seeding.")
+                continue
+            record = BorrowRecord(user_id=record_data['user_id'], book_id=record_data['book_id'], borrow_date=record_data['borrow_date'], return_date=record_data['return_date'])
+            db.session.add(record)
+        db.session.commit()
+
+
 
 user_seeds = Seed()
 user_seeds.seed_data()
 user_seeds.seed_user_profiles()
+user_seeds.seed_categories()
+user_seeds.seed_books()
+user_seeds.seed_borrow_records()
 
 print("Sample users seeded successfully.")

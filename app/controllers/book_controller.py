@@ -1,0 +1,169 @@
+from flask_restful import Resource, request
+from ..models.models import *
+from ..schemas.schemas import CategorySchema, BookSchema, BorrowRecordSchema
+
+class CategoryView(Resource):
+    def get(self, category_id):
+        if category_id == 0:
+            categories = Category.query.all()
+            return [CategorySchema.dump(category) for category in categories], 200
+        category = Category.query.get(category_id)
+        if not category:
+            return {'message': 'Category not found'}, 404
+        return CategorySchema.dump(category), 200
+
+class CreateCategory(Resource):
+    def post(self):
+        data = request.get_json()
+        name = data.get('name')
+        description = data.get('description')
+
+        if not name:
+            return {'message': 'Missing required field: name'}, 400
+
+        existing_category = Category.query.filter_by(name=name).first()
+        if existing_category:
+            return {'message': 'Category with this name already exists'}, 400
+
+        new_category = Category(name=name, description=description)
+        db.session.add(new_category)
+        db.session.commit()
+
+        return CategorySchema.dump(new_category), 201
+
+class EditCategory(Resource):
+    def put(self, category_id):
+        data = request.get_json()
+        category = Category.query.get(category_id)
+        if not category:
+            return {'message': 'Category not found'}, 404
+
+        category.name = data.get('name', category.name)
+        category.description = data.get('description', category.description)
+
+        db.session.commit()
+
+        return CategorySchema.dump(category), 200
+
+class DeleteCategory(Resource):
+    def delete(self, category_id):
+        category = Category.query.get(category_id)
+        if not category:
+            return {'message': 'Category not found'}, 404
+
+        db.session.delete(category)
+        db.session.commit()
+
+        return {'message': 'Category deleted successfully'}, 200
+
+class BookView(Resource):
+    def get(self, book_id):
+        if book_id == 0:
+            books = Book.query.all()
+            return [BookSchema.dump(book) for book in books], 200
+        book = Book.query.get(book_id)
+        if not book:
+            return {'message': 'Book not found'}, 404
+        return BookSchema.dump(book), 200
+
+class CreateBook(Resource):
+    def post(self):
+        data = request.get_json()
+        title = data.get('title')
+        author = data.get('author')
+        publication_year = data.get('publication_year')
+        category_id = data.get('category_id')
+
+        if not title or not author or not publication_year or not category_id:
+            return {'message': 'Missing required fields'}, 400
+
+        existing_book = Book.query.filter_by(title=title, author=author).first()
+        if existing_book:
+            return {'message': 'Book with this title and author already exists'}, 400
+
+        new_book = Book(title=title, author=author, publication_year=publication_year, category_id=category_id)
+        db.session.add(new_book)
+        db.session.commit()
+
+        return BookSchema.dump(new_book), 201
+
+class EditBook(Resource):
+    def put(self, book_id):
+        data = request.get_json()
+        book = Book.query.get(book_id)
+        if not book:
+            return {'message': 'Book not found'}, 404
+
+        book.title = data.get('title', book.title)
+        book.author = data.get('author', book.author)
+        book.publication_year = data.get('publication_year', book.publication_year)
+        book.category_id = data.get('category_id', book.category_id)
+
+        db.session.commit()
+
+        return BookSchema.dump(book), 200
+
+class DeleteBook(Resource):
+    def delete(self, book_id):
+        book = Book.query.get(book_id)
+        if not book:
+            return {'message': 'Book not found'}, 404
+
+        db.session.delete(book)
+        db.session.commit()
+
+        return {'message': 'Book deleted successfully'}, 200
+
+class BorrowRecordView(Resource):
+    def get(self, record_id):
+        if record_id == 0:
+            records = BorrowRecord.query.all()
+            return [BorrowRecordSchema.dump(record) for record in records], 200
+        record = BorrowRecord.query.get(record_id)
+        if not record:
+            return {'message': 'Borrow record not found'}, 404
+        return BorrowRecordSchema.dump(record), 200
+
+class CreateBorrowRecord(Resource):
+    def post(self):
+        data = request.get_json()
+        user_id = data.get('user_id')
+        book_id = data.get('book_id')
+        borrow_date = data.get('borrow_date')
+        return_date = data.get('return_date')
+
+        if not user_id or not book_id or not borrow_date:
+            return {'message': 'Missing required fields'}, 400
+
+        new_record = BorrowRecord(user_id=user_id, book_id=book_id, borrow_date=borrow_date, return_date=return_date)
+        db.session.add(new_record)
+        db.session.commit()
+
+        return BorrowRecordSchema.dump(new_record), 201
+
+class EditBorrowRecord(Resource):
+    def put(self, record_id):
+        data = request.get_json()
+        record = BorrowRecord.query.get(record_id)
+        if not record:
+            return {'message': 'Borrow record not found'}, 404
+
+        record.user_id = data.get('user_id', record.user_id)
+        record.book_id = data.get('book_id', record.book_id)
+        record.borrow_date = data.get('borrow_date', record.borrow_date)
+        record.return_date = data.get('return_date', record.return_date)
+
+        db.session.commit()
+
+        return BorrowRecordSchema.dump(record), 200
+
+class DeleteBorrowRecord(Resource):
+    def delete(self, record_id):
+        record = BorrowRecord.query.get(record_id)
+        if not record:
+            return {'message': 'Borrow record not found'}, 404
+
+        db.session.delete(record)
+        db.session.commit()
+
+        return {'message': 'Borrow record deleted successfully'}, 200
