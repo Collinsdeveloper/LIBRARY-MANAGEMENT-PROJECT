@@ -1,12 +1,31 @@
 from flask_restful import Resource, request
 from ..models.models import *
 from ..schemas.schemas import CategorySchema, BookSchema, BorrowRecordSchema
+from .user_controller import decode_token
+
+
+def paginate(query, serializer):
+    """Return a bounded, metadata-rich page from a SQLAlchemy query."""
+    page = max(request.args.get('page', 1, type=int) or 1, 1)
+    per_page = min(max(request.args.get('per_page', 10, type=int) or 10, 10), 100)
+    result = query.paginate(page=page, per_page=per_page, error_out=False)
+    return {
+        'items': [serializer(item) for item in result.items],
+        'pagination': {
+            'page': result.page,
+            'per_page': result.per_page,
+            'total': result.total,
+            'pages': result.pages,
+            'has_next': result.has_next,
+            'has_prev': result.has_prev,
+        }
+    }
 
 class CategoryView(Resource):
     def get(self, category_id):
         if category_id == 0:
-            categories = Category.query.all()
-            return [CategorySchema.dump(category) for category in categories], 200
+            categories = Category.query.order_by(Category.category_id)
+            return paginate(categories, CategorySchema.dump), 200
         category = Category.query.get(category_id)
         if not category:
             return {'message': 'Category not found'}, 404
@@ -59,8 +78,8 @@ class DeleteCategory(Resource):
 class BookView(Resource):
     def get(self, book_id):
         if book_id == 0:
-            books = Book.query.all()
-            return [BookSchema.dump(book) for book in books], 200
+            books = Book.query.order_by(Book.book_id)
+            return paginate(books, BookSchema.dump), 200
         book = Book.query.get(book_id)
         if not book:
             return {'message': 'Book not found'}, 404
@@ -117,8 +136,8 @@ class DeleteBook(Resource):
 class BorrowRecordView(Resource):
     def get(self, record_id):
         if record_id == 0:
-            records = BorrowRecord.query.all()
-            return [BorrowRecordSchema.dump(record) for record in records], 200
+            records = BorrowRecord.query.order_by(BorrowRecord.record_id)
+            return paginate(records, BorrowRecordSchema.dump), 200
         record = BorrowRecord.query.get(record_id)
         if not record:
             return {'message': 'Borrow record not found'}, 404

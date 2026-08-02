@@ -1,8 +1,10 @@
+from flask_bcrypt import Bcrypt
 from app import create_app, db
 from app.models.models import *
 
 app = create_app()
 app.app_context().push()
+bcrypt = Bcrypt(app)
 
 class Seed:
     @staticmethod
@@ -12,26 +14,26 @@ class Seed:
 
         user_dict1 = {
             'active': 'active',
-            'email': 'user1@library.com',
-            'password_hash': 'hashed_password_1',
-            'role': 'student'
+            'email': 'admin@library.com',
+            'password_hash': Bcrypt().generate_password_hash('admin123').decode('utf-8'),
+            'role': 'Admin'
         }
         user_dict2 = {
             'active': 'active',
-            'email': 'user2@library.com',
-            'password_hash': 'hashed_password_2',
+            'email': 'librarian@library.com',
+            'password_hash': Bcrypt().generate_password_hash('librarian123').decode('utf-8'),
             'role': 'librarian'
         }
         user_dict3 = {
             'active': 'active',
-            'email': 'admin@library.com',
-            'password_hash': 'hashed_password_3',
-            'role': 'admin'
+            'email': 'student1@library.com',
+            'password_hash': Bcrypt().generate_password_hash('student123').decode('utf-8'),
+            'role': 'student'
         }
         user_dict4 = {
             'active': 'active',
-            'email': 'user4@library.com',
-            'password_hash': 'hashed_password_4',
+            'email': 'student2@library.com',
+            'password_hash': Bcrypt().generate_password_hash('student123').decode('utf-8'),
             'role': 'student'
         }
         user_list = [user_dict1, user_dict2, user_dict3, user_dict4]
@@ -46,17 +48,17 @@ class Seed:
 
     def seed_user_profiles(self):
         # Create sample user profiles
-        user1 = User.query.filter_by(email='user1@library.com').first()
-        user2 = User.query.filter_by(email='user2@library.com').first()
-        user3 = User.query.filter_by(email='admin@library.com').first()
-        user4 = User.query.filter_by(email='user4@library.com').first()
+        user1 = User.query.filter_by(email='admin@library.com').first()
+        user2 = User.query.filter_by(email='librarian@library.com').first()
+        user3 = User.query.filter_by(email='student1@library.com').first()
+        user4 = User.query.filter_by(email='student2@library.com').first()
 
         # User 1
         if not UserProfile.query.filter_by(user_id=user1.user_id).first():
             profile1 = UserProfile(
                 user_id=user1.user_id,
-                first_name='John',
-                last_name='Doe',
+                first_name='Admin',
+                last_name='User',
                 date_of_birth='1990-01-01',
                 address='123 Main St',
                 phone_number='1234567890'
@@ -83,8 +85,8 @@ class Seed:
         if not UserProfile.query.filter_by(user_id=user3.user_id).first():
             profile3 = UserProfile(
                 user_id=user3.user_id,
-                first_name='Admin',
-                last_name='User',
+                first_name='Janet',
+                last_name='Student',
                 date_of_birth='1985-03-03',
                 address='789 Oak St',
                 phone_number='5555555555'
@@ -150,8 +152,8 @@ class Seed:
 
     def seed_borrow_records(self):
         # Create sample borrow records
-        borrower1 = User.query.filter_by(email='user1@library.com').first()
-        borrower2 = User.query.filter_by(email='user4@library.com').first()
+        borrower1 = User.query.filter_by(email='student1@library.com').first()
+        borrower2 = User.query.filter_by(email='student2@library.com').first()
 
         borrow_records = [
             {"user_id": borrower1.user_id, "book_id": 1, "borrow_date": "2026-01-01", "return_date": "2026-01-15"},
