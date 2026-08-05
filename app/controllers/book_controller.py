@@ -216,6 +216,22 @@ class CreateBorrowRecord(Resource):
         if not user_id or not book_id or not borrow_date:
             return {'message': 'Missing required fields'}, 400
 
+        existing_record = BorrowRecord.query.filter_by(
+            user_id=user_id,
+            book_id=book_id,
+            borrow_date=borrow_date,
+        ).first()
+        if existing_record:
+            return {'message': 'This borrow record already exists'}, 400
+
+        active_record = BorrowRecord.query.filter_by(
+            user_id=user_id,
+            book_id=book_id,
+            return_date=None,
+        ).first()
+        if active_record:
+            return {'message': 'This book is already borrowed by you and not yet returned'}, 400
+
         new_record = BorrowRecord(user_id=user_id, book_id=book_id, borrow_date=borrow_date, return_date=return_date)
         db.session.add(new_record)
         db.session.commit()
