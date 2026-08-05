@@ -57,6 +57,28 @@ def decode_token(token):
         return "Invalid token"
 
 
+def current_identity():
+    """Return the authenticated token payload, or an API error response."""
+    authorization = request.headers.get('Authorization', '')
+    if not authorization.startswith('Bearer '):
+        return None, ({'message': 'Authentication token is required'}, 401)
+
+    payload = decode_token(authorization.split(' ', 1)[1])
+    if isinstance(payload, str):
+        return None, ({'message': payload}, 401)
+    return payload, None
+
+
+def staff_identity():
+    """Allow actions reserved for librarians and administrators."""
+    payload, error = current_identity()
+    if error:
+        return None, error
+    if str(payload.get('role', '')).lower() not in ('admin', 'librarian'):
+        return None, ({'message': 'Librarian or admin privileges are required'}, 403)
+    return payload, None
+
+
 class UserAuthView(Resource):
     def post(self):
         data = request.get_json()
@@ -84,8 +106,14 @@ class UserAuthView(Resource):
 
 class UserView(Resource):
     def get(self, user_id):
-        print(f"Fetching user with ID: {user_id}")
+        token_payload, error = current_identity()
+        if error:
+            return error
+
         if user_id == 0:
+            if str(token_payload.get('role', '')).lower() == 'student':
+                user = User.query.get(token_payload['user_id'])
+                return paginate(User.query.filter_by(user_id=user.user_id), UserSchema.dump), 200
             users = User.query.order_by(User.user_id)
             return paginate(users, UserSchema.dump), 200
         user = User.query.get(user_id)
@@ -101,21 +129,9 @@ class CreateUser(Resource):
         password = data.get('password')
         role = data.get('role')
 
-        authorization = request.headers.get('Authorization', '')
-        if not authorization.startswith('Bearer '):
-            return {'message': 'Authentication token is required'}, 401
-
-        token = authorization.split(' ', 1)[1]
-        print(f"Received token: {token}")
-
-        token_payload = decode_token(token)
-        if isinstance(token_payload, str):
-            return {'message': token_payload}, 401
-
-        print(f"Decoded token payload: {token_payload}")
-
-        if token_payload.get('role') != 'Admin':
-            return {'message': 'Admin privileges are required to create a user'}, 403
+        token_payload, error = staff_identity()
+        if error:
+            return error
 
 
         password_hash = Bcrypt().generate_password_hash(password).decode('utf-8')
@@ -152,12 +168,11 @@ class RegisterUser(Resource):
         data = request.get_json() or {}
         email = data.get('email')
         password = data.get('password')
-        role = data.get('role', 'student')
+
+        role = 'student'
 
         if not email or not password:
             return {'message': 'Email and password are required'}, 400
-        if role not in ('student', 'librarian'):
-            return {'message': 'Choose a valid registration role'}, 400
 
         if User.query.filter_by(email=email).first():
             return {'message': 'User with this email already exists'}, 400
@@ -185,21 +200,9 @@ class RegisterUser(Resource):
 class EditUser(Resource):
     def put(self, user_id):
         data = request.get_json()
-        authorization = request.headers.get('Authorization', '')
-        if not authorization.startswith('Bearer '):
-            return {'message': 'Authentication token is required'}, 401
-
-        token = authorization.split(' ', 1)[1]
-        print(f"Received token: {token}")
-
-        token_payload = decode_token(token)
-        if isinstance(token_payload, str):
-            return {'message': token_payload}, 401
-
-        print(f"Decoded token payload: {token_payload}")
-
-        if token_payload.get('role') != 'Admin':
-            return {'message': 'Admin privileges are required to edit a user'}, 403
+        token_payload, error = staff_identity()
+        if error:
+            return error
 
 
 
@@ -234,22 +237,9 @@ class EditUser(Resource):
 
 class DeleteUser(Resource):
     def delete(self, user_id):
-
-        authorization = request.headers.get('Authorization', '')
-        if not authorization.startswith('Bearer '):
-            return {'message': 'Authentication token is required'}, 401
-
-        token = authorization.split(' ', 1)[1]
-        print(f"Received token: {token}")
-
-        token_payload = decode_token(token)
-        if isinstance(token_payload, str):
-            return {'message': token_payload}, 401
-
-        print(f"Decoded token payload: {token_payload}")
-
-        if token_payload.get('role') != 'Admin':
-            return {'message': 'Admin privileges are required to delete a user'}, 403
+        token_payload, error = staff_identity()
+        if error:
+            return error
 
 
         user = User.query.get(user_id)

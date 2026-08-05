@@ -1,7 +1,7 @@
 from flask_restful import Resource, request
 from ..models.models import *
 from ..schemas.schemas import CategorySchema, BookSchema, BorrowRecordSchema
-from .user_controller import decode_token
+from .user_controller import current_identity, staff_identity
 
 
 def paginate(query, serializer):
@@ -33,6 +33,9 @@ class CategoryView(Resource):
 
 class CreateCategory(Resource):
     def post(self):
+        _, error = staff_identity()
+        if error:
+            return error
         data = request.get_json()
         name = data.get('name')
         description = data.get('description')
@@ -52,6 +55,9 @@ class CreateCategory(Resource):
 
 class EditCategory(Resource):
     def put(self, category_id):
+        _, error = staff_identity()
+        if error:
+            return error
         data = request.get_json()
         category = Category.query.get(category_id)
         if not category:
@@ -66,6 +72,9 @@ class EditCategory(Resource):
 
 class DeleteCategory(Resource):
     def delete(self, category_id):
+        _, error = staff_identity()
+        if error:
+            return error
         category = Category.query.get(category_id)
         if not category:
             return {'message': 'Category not found'}, 404
@@ -87,6 +96,9 @@ class BookView(Resource):
 
 class CreateBook(Resource):
     def post(self):
+        _, error = staff_identity()
+        if error:
+            return error
         data = request.get_json()
         title = data.get('title')
         author = data.get('author')
@@ -108,6 +120,9 @@ class CreateBook(Resource):
 
 class EditBook(Resource):
     def put(self, book_id):
+        _, error = staff_identity()
+        if error:
+            return error
         data = request.get_json()
         book = Book.query.get(book_id)
         if not book:
@@ -124,6 +139,9 @@ class EditBook(Resource):
 
 class DeleteBook(Resource):
     def delete(self, book_id):
+        _, error = staff_identity()
+        if error:
+            return error
         book = Book.query.get(book_id)
         if not book:
             return {'message': 'Book not found'}, 404
@@ -135,16 +153,27 @@ class DeleteBook(Resource):
 
 class BorrowRecordView(Resource):
     def get(self, record_id):
+        token_payload, error = current_identity()
+        if error:
+            return error
+        is_student = str(token_payload.get('role', '')).lower() == 'student'
         if record_id == 0:
             records = BorrowRecord.query.order_by(BorrowRecord.record_id)
+            if is_student:
+                records = records.filter_by(user_id=token_payload['user_id'])
             return paginate(records, BorrowRecordSchema.dump), 200
         record = BorrowRecord.query.get(record_id)
         if not record:
             return {'message': 'Borrow record not found'}, 404
+        if is_student and record.user_id != token_payload['user_id']:
+            return {'message': 'You can only view your own borrowing history'}, 403
         return BorrowRecordSchema.dump(record), 200
 
 class CreateBorrowRecord(Resource):
     def post(self):
+        _, error = staff_identity()
+        if error:
+            return error
         data = request.get_json()
         user_id = data.get('user_id')
         book_id = data.get('book_id')
@@ -162,6 +191,9 @@ class CreateBorrowRecord(Resource):
 
 class EditBorrowRecord(Resource):
     def put(self, record_id):
+        _, error = staff_identity()
+        if error:
+            return error
         data = request.get_json()
         record = BorrowRecord.query.get(record_id)
         if not record:
@@ -178,6 +210,9 @@ class EditBorrowRecord(Resource):
 
 class DeleteBorrowRecord(Resource):
     def delete(self, record_id):
+        _, error = staff_identity()
+        if error:
+            return error
         record = BorrowRecord.query.get(record_id)
         if not record:
             return {'message': 'Borrow record not found'}, 404
