@@ -246,6 +246,7 @@ class DeleteUser(Resource):
         if not user:
             return {'message': 'User not found'}, 404
 
+        BorrowRecord.query.filter_by(user_id=user_id).delete()
         profile = UserProfile.query.filter_by(user_id=user_id).first()
         if profile:
             db.session.delete(profile)
