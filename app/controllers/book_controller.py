@@ -171,14 +171,25 @@ class BorrowRecordView(Resource):
 
 class CreateBorrowRecord(Resource):
     def post(self):
-        _, error = staff_identity()
+        token_payload, error = current_identity()
         if error:
             return error
-        data = request.get_json()
-        user_id = data.get('user_id')
+
+        is_student = str(token_payload.get('role', '')).lower() == 'student'
+        if not is_student and str(token_payload.get('role', '')).lower() not in ('admin', 'librarian'):
+            return {'message': 'Librarian or admin privileges are required'}, 403
+
+        data = request.get_json() or {}
         book_id = data.get('book_id')
         borrow_date = data.get('borrow_date')
         return_date = data.get('return_date')
+
+        if is_student:
+            user_id = token_payload['user_id']
+            if data.get('user_id') and int(data.get('user_id')) != user_id:
+                return {'message': 'Students may only borrow books for themselves'}, 403
+        else:
+            user_id = data.get('user_id')
 
         if not user_id or not book_id or not borrow_date:
             return {'message': 'Missing required fields'}, 400
