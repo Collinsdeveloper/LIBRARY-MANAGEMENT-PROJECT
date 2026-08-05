@@ -2,6 +2,7 @@ from flask_restful import Resource, request
 from ..models.models import *
 from ..schemas.schemas import CategorySchema, BookSchema, BorrowRecordSchema
 from .user_controller import current_identity, staff_identity
+from datetime import datetime
 
 
 def paginate(query, serializer):
@@ -215,6 +216,20 @@ class CreateBorrowRecord(Resource):
 
         if not user_id or not book_id or not borrow_date:
             return {'message': 'Missing required fields'}, 400
+
+        if return_date:
+            try:
+                borrow_dt = datetime.fromisoformat(borrow_date)
+                return_dt = datetime.fromisoformat(return_date)
+            except ValueError:
+                return {'message': 'Invalid date format'}, 400
+            if return_dt < borrow_dt:
+                return {'message': 'Return date cannot be before borrow date'}, 400
+        else:
+            try:
+                datetime.fromisoformat(borrow_date)
+            except ValueError:
+                return {'message': 'Invalid date format'}, 400
 
         existing_record = BorrowRecord.query.filter_by(
             user_id=user_id,
