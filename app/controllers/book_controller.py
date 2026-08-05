@@ -157,15 +157,20 @@ class BorrowRecordView(Resource):
         if error:
             return error
         is_student = str(token_payload.get('role', '')).lower() == 'student'
+        user_id = token_payload.get('user_id')
+        try:
+            user_id = int(user_id)
+        except (TypeError, ValueError):
+            pass
         if record_id == 0:
             records = BorrowRecord.query.order_by(BorrowRecord.record_id)
             if is_student:
-                records = records.filter_by(user_id=token_payload['user_id'])
+                records = records.filter(BorrowRecord.user_id == user_id)
             return paginate(records, BorrowRecordSchema.dump), 200
         record = BorrowRecord.query.get(record_id)
         if not record:
             return {'message': 'Borrow record not found'}, 404
-        if is_student and record.user_id != token_payload['user_id']:
+        if is_student and record.user_id != user_id:
             return {'message': 'You can only view your own borrowing history'}, 403
         return BorrowRecordSchema.dump(record), 200
 
@@ -182,14 +187,31 @@ class CreateBorrowRecord(Resource):
         data = request.get_json() or {}
         book_id = data.get('book_id')
         borrow_date = data.get('borrow_date')
-        return_date = data.get('return_date')
+        return_date = data.get('return_date') or None
+
+        if book_id is not None:
+            try:
+                book_id = int(book_id)
+            except (TypeError, ValueError):
+                book_id = None
 
         if is_student:
-            user_id = token_payload['user_id']
+            try:
+                user_id = int(token_payload['user_id'])
+            except (TypeError, ValueError):
+                user_id = token_payload['user_id']
             if data.get('user_id') and int(data.get('user_id')) != user_id:
                 return {'message': 'Students may only borrow books for themselves'}, 403
         else:
             user_id = data.get('user_id')
+            if user_id is not None:
+                try:
+                    user_id = int(user_id)
+                except (TypeError, ValueError):
+                    user_id = None
+
+        if is_student:
+            user_id = token_payload['user_id']
 
         if not user_id or not book_id or not borrow_date:
             return {'message': 'Missing required fields'}, 400
